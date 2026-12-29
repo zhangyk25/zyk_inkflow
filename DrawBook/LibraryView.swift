@@ -56,12 +56,12 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 28) {
                 HStack(spacing: 10) {
                     Image(systemName: "leaf.fill").font(.title2)
-                    Text("drawbook").font(.system(.title2, design: .serif, weight: .semibold))
+                    Text("inkflow").font(.system(.title2, design: .serif, weight: .semibold))
                 }
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 24)
 
-                Text("YOUR SPACE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
+                Text("你的空间").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
 
                 VStack(spacing: 6) {
                     ForEach(LibraryFilter.allCases) { item in
@@ -90,10 +90,10 @@ struct LibraryView: View {
                 Spacer()
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "internaldrive").font(.title2)
-                    Text("A little space, just for you.").font(.system(.title3, design: .serif))
-                    Text("Your notebooks are stored on this device. Writing and drawing work offline without a DrawBook account.")
+                    Text("一小块只属于你的空间。").font(.system(.title3, design: .serif))
+                    Text("笔记本都保存在这台 iPad 上，不需要账号，也不联网。")
                         .font(.caption).foregroundStyle(Theme.secondary)
-                    Button("About & pencil help", systemImage: "questionmark.circle") { showingHelp = true }
+                    Button("关于与 Pencil 帮助", systemImage: "questionmark.circle") { showingHelp = true }
                         .font(.caption.weight(.medium))
                 }
                 .foregroundStyle(Theme.accent)
@@ -158,25 +158,25 @@ struct LibraryView: View {
         .onOpenURL { url in
             Task { @MainActor in await importIncoming(url) }
         }
-        .alert("Rename notebook", isPresented: Binding(get: { renameID != nil }, set: { if !$0 { renameID = nil } })) {
+        .alert("重命名笔记本", isPresented: Binding(get: { renameID != nil }, set: { if !$0 { renameID = nil } })) {
             TextField("Notebook title", text: $renameTitle)
-            Button("Cancel", role: .cancel) { renameID = nil }
-            Button("Save") {
+            Button("取消", role: .cancel) { renameID = nil }
+            Button("保存") {
                 if let id = renameID { store.renameNotebook(id: id, title: renameTitle) }
                 renameID = nil
             }
         }
-        .alert("Delete this notebook?", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } })) {
-            Button("Cancel", role: .cancel) { deleteID = nil }
-            Button("Delete", role: .destructive) {
+        .alert("删除这本笔记本？", isPresented: Binding(get: { deleteID != nil }, set: { if !$0 { deleteID = nil } })) {
+            Button("取消", role: .cancel) { deleteID = nil }
+            Button("删除", role: .destructive) {
                 if let id = deleteID { store.deleteNotebook(id: id) }
                 deleteID = nil
             }
         } message: {
-            Text("This removes every page from this device. Export an editable backup first if you want to keep it.")
+            Text("这会删除这台设备上的所有页面。想保留的话，先导出可编辑备份。")
         }
         .alert("Something needs attention", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
-            Button("OK", role: .cancel) { store.errorMessage = nil }
+            Button("好", role: .cancel) { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { habit.flushPending() }
@@ -185,7 +185,7 @@ struct LibraryView: View {
 
     private var habitEntry: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("HABITS").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
+            Text("习惯").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
             Button {
                 compactColumn = .detail
                 showingHabitCenter = true
@@ -248,7 +248,7 @@ struct LibraryView: View {
 
     private var appearancePicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("APPEARANCE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
+            Text("外观").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
             Picker("Appearance", selection: $appearance) {
                 ForEach(AppearanceMode.allCases) { mode in
                     Text(mode.title).tag(mode)
@@ -259,7 +259,7 @@ struct LibraryView: View {
             if appearance != .light {
                 Toggle("Dark pages", isOn: $darkPages)
                     .font(.subheadline).foregroundStyle(Theme.ink).tint(Theme.accent)
-                Text("Turns the paper dark in dark appearance. Exports stay white.")
+                Text("深色外观下纸张也变深。导出的文件仍是白底。")
                     .font(.caption).foregroundStyle(Theme.secondary)
             }
         }
@@ -292,8 +292,8 @@ struct LibraryView: View {
 
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.secondary)
-                    TextField("Find a notebook or words on a page", text: $query).autocorrectionDisabled()
-                    if !query.isEmpty { Button("Clear", systemImage: "xmark.circle.fill") { query = "" }.labelStyle(.iconOnly) }
+                    TextField("搜索笔记本，或页面上的文字", text: $query).autocorrectionDisabled()
+                    if !query.isEmpty { Button("清除", systemImage: "xmark.circle.fill") { query = "" }.labelStyle(.iconOnly) }
                 }
                 .padding(14)
                 .background(Theme.surface.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
@@ -314,16 +314,16 @@ struct LibraryView: View {
                         VStack(spacing: 18) {
                             Image(systemName: !query.isEmpty ? "magnifyingglass" : filter == .pdfs ? "doc.richtext" : "book.closed")
                                 .font(.system(size: 46, weight: .ultraLight)).foregroundStyle(Theme.accent)
-                            Text(!query.isEmpty ? "Nothing found" : filter == .pdfs ? "Bring your PDFs to life." : "Something good starts here.")
+                            Text(!query.isEmpty ? "没有找到" : filter == .pdfs ? "把 PDF 变成可批注的笔记本" : "从一本新笔记开始")
                                 .font(.system(.title2, design: .serif))
-                            Text(!query.isEmpty ? "Try a different title or word. Handwriting can be misread." : filter == .pdfs ? "Import a PDF to highlight, sketch, and write on its pages." : "Make a notebook for your thoughts, sketches, and everyday discoveries. Or bring a PDF to write on.")
+                            Text(!query.isEmpty ? "换个标题或关键词试试。手写识别可能有误。" : filter == .pdfs ? "导入 PDF，在上面划重点、画草图、写笔记。" : "新建一本笔记本记录想法、草图与日常；也可以导入 PDF 直接在上面写。")
                                 .foregroundStyle(Theme.secondary).multilineTextAlignment(.center).frame(maxWidth: 390)
                             if query.isEmpty {
                                 if filter == .pdfs {
                                     Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
                                         .buttonStyle(.borderedProminent)
                                 } else {
-                                    Button("Create your first notebook", systemImage: "plus") { creating = true }.buttonStyle(.borderedProminent)
+                                    Button("创建第一本笔记本", systemImage: "plus") { creating = true }.buttonStyle(.borderedProminent)
                                     Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
                                 }
                             }
@@ -336,19 +336,19 @@ struct LibraryView: View {
                             Button { selection = notebook.id } label: { NotebookCard(notebook: notebook) }
                                 .buttonStyle(.plain)
                                 .contextMenu {
-                                    Button("Open", systemImage: "book") { selection = notebook.id }
-                                    Button("Rename", systemImage: "pencil") { renameTitle = notebook.title; renameID = notebook.id }
-                                    Button("Duplicate", systemImage: "plus.square.on.square") { _ = store.duplicateNotebook(id: notebook.id) }
-                                    Button("Export editable backup", systemImage: "square.and.arrow.up") { backup(notebook.id) }
+                                    Button("打开", systemImage: "book") { selection = notebook.id }
+                                    Button("重命名", systemImage: "pencil") { renameTitle = notebook.title; renameID = notebook.id }
+                                    Button("创建副本", systemImage: "plus.square.on.square") { _ = store.duplicateNotebook(id: notebook.id) }
+                                    Button("导出可编辑备份", systemImage: "square.and.arrow.up") { backup(notebook.id) }
                                     Divider()
-                                    Button("Delete", systemImage: "trash", role: .destructive) { deleteID = notebook.id }
+                                    Button("删除", systemImage: "trash", role: .destructive) { deleteID = notebook.id }
                                 }
                         }
                     }
                 }
                 HStack(spacing: 7) {
                     Image(systemName: "lock.shield")
-                    Text("Saved on this device · Yours to keep")
+                    Text("保存在这台设备上 · 只属于你")
                 }
                 .font(.caption).foregroundStyle(Theme.secondary).padding(.bottom, 24)
             }
@@ -360,22 +360,22 @@ struct LibraryView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("习惯学习", systemImage: "sparkles") { showingHabitCenter = true }
                 Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
-                Button("About & pencil help", systemImage: "questionmark.circle") { showingHelp = true }
+                Button("关于与 Pencil 帮助", systemImage: "questionmark.circle") { showingHelp = true }
             }
         }
     }
 
     private var libraryHeading: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("ROOM FOR YOUR IDEAS").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
+            Text("为你的想法留出空间").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(Theme.secondary)
             Text(filter.rawValue).font(.system(.largeTitle, design: .serif)).foregroundStyle(Theme.ink)
-            Text("A fresh page. A clearer mind.").foregroundStyle(Theme.secondary)
+            Text("新的一页，更清晰的思绪。").foregroundStyle(Theme.secondary)
         }
     }
 
     private var newNotebookButton: some View {
         Button { creating = true } label: {
-            Label("New notebook", systemImage: "plus").fontWeight(.semibold).padding(.vertical, 7)
+            Label("新建笔记本", systemImage: "plus").fontWeight(.semibold).padding(.vertical, 7)
         }
         .buttonStyle(.borderedProminent)
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -674,7 +674,7 @@ private struct AIConfigurationPage: View {
 }
 
 private enum LibraryFilter: String, CaseIterable, Identifiable {
-    case all = "My notebooks", recent = "Recently edited", pdfs = "PDF notebooks"
+    case all = "我的笔记本", recent = "最近编辑", pdfs = "PDF 笔记本"
     var id: String { rawValue }
     var symbol: String {
         switch self { case .all: return "square.grid.2x2"; case .recent: return "clock"; case .pdfs: return "doc.richtext" }
@@ -695,7 +695,7 @@ private struct NotebookCard: View {
                     Spacer()
                     Text(notebook.title).font(.system(.title2, design: .serif, weight: .medium)).lineLimit(3)
                     Rectangle().fill(.white.opacity(0.45)).frame(width: 35, height: 1)
-                    Text("DRAWBOOK").font(.system(size: 8, weight: .medium)).tracking(3)
+                    Text("INKFLOW").font(.system(size: 8, weight: .medium)).tracking(3)
                 }
                 .foregroundStyle(.white).padding(.leading, 36).padding(.trailing, 20).padding(.vertical, 24)
             }
@@ -703,7 +703,7 @@ private struct NotebookCard: View {
             .shadow(color: Theme.ink.opacity(0.12), radius: 10, x: 3, y: 7)
             Text(notebook.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
             HStack {
-                Text("\(notebook.pages.count) \(notebook.pages.count == 1 ? "page" : "pages")")
+                Text("\(notebook.pages.count) 页")
                 Spacer()
                 Text(notebook.updatedAt, format: .dateTime.month(.abbreviated).day())
             }
@@ -725,11 +725,11 @@ private struct NewNotebookSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Give your ideas a home") {
-                    TextField("Notebook title", text: $title)
+                Section("给想法一个家") {
+                    TextField("笔记本标题", text: $title)
                         .onSubmit { finish() }
                 }
-                Section("Cover") {
+                Section("封面") {
                     HStack(spacing: 18) {
                         ForEach(CoverColor.allCases) { item in
                             Button { color = item } label: {
@@ -743,19 +743,19 @@ private struct NewNotebookSheet: View {
                     }
                     .padding(.vertical, 8)
                 }
-                Section("Paper") {
-                    Picker("Paper style", selection: $paper) {
-                        ForEach(PaperStyle.allCases) { item in Label(item.title, systemImage: item.symbol).tag(item) }
+                Section("纸张") {
+                    Picker("纸张样式", selection: $paper) {
+                        ForEach(PaperStyle.allCases) { item in Label(item.chineseTitle, systemImage: item.symbol).tag(item) }
                     }
                     .pickerStyle(.inline).labelsHidden()
                 }
-                Section { Text("You can change the paper and add more pages anytime.").foregroundStyle(Theme.secondary) }
+                Section { Text("之后随时可以换纸张、加页面。").foregroundStyle(Theme.secondary) }
             }
-            .navigationTitle("New notebook")
+            .navigationTitle("新建笔记本")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Create") { finish() }.fontWeight(.semibold) }
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("创建") { finish() }.fontWeight(.semibold) }
             }
         }
         .presentationDetents([.large])
@@ -770,7 +770,7 @@ private struct NewNotebookSheet: View {
     }
 
     private func finish() {
-        create(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Untitled notebook" : title, color, paper)
+        create(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "未命名笔记本" : title, color, paper)
         dismiss()
     }
 }

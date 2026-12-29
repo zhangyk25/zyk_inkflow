@@ -23,7 +23,7 @@
 | **WPS / Office 文件导入** | ✅ 新增 | `.docx`（富文本排版渲染）、`.xlsx`/`.et`（逐表成页）、`.pptx`/`.dps`（逐页幻灯片）、`.txt`/`.md`，离线转 PDF 后进入批注。`OfficeConversion.swift` `DocxRenderSession.swift` |
 | 图片导入 | ✅ 新增（走导入中心） | PNG/JPG/HEIC… 自动转成单页 PDF，可直接书写。`ImportCenter.writeImageAsPDF` |
 | **按使用习惯微调（框架）** | ✅ 第一版框架 | 事件日志 → 衰减画像 → 可解释建议 → 一键采纳；设置面板可见、可关、可清空。`HabitEngine.swift` `HabitViews.swift` |
-| 中文界面 | 🟡 部分 | 新增的导入中心、习惯面板、建议卡片为中文；原 DrawBook 的既有界面仍为英文文案。 |
+| 中文界面 | 🟡 大部分 | 笔记库首页、新建笔记本、导入中心、习惯面板、顶部工具栏已中文化；书写编辑器（工具栏/弹窗）与帮助页仍是英文。 |
 
 ### 习惯引擎当前会做什么
 
@@ -40,9 +40,20 @@
 
 ## 2. 怎么装到 iPad 上
 
-本工程是**原生 iPad 应用源码**，需要 Xcode 编译。有两条路：
+本工程是**原生 iPad 应用源码**，必须编译后安装。两条路：
 
-### A. 有 Mac（推荐）
+### A. 没有 Mac（当前主路线）：GitHub 云构建 + Windows 签名
+
+完整的分步操作（含每个按钮点哪里、常见报错）见 **[`docs/INSTALL-NO-MAC.md`](docs/INSTALL-NO-MAC.md)**。四步概览：
+
+1. 把 `inkflow/` 推到 GitHub（git 命令或网页上传）；
+2. 仓库 **Actions → ios-build → Run workflow**（填一个自己独有的 bundle_id），等 5–12 分钟；
+3. 运行页底部 **Artifacts** 下载 `InkFlow-unsigned-ipa`，解压得 `.ipa`；
+4. Windows 装好 iTunes 桌面版 + Sideloadly，连 iPad 签名安装 → iPad 上信任证书。
+
+> 免费 Apple ID 签名 7 天有效，到期重新签名即可，笔记数据保留。
+
+### B. 有 Mac（如果你以后借到一台）
 
 ```bash
 open DrawBook.xcodeproj
@@ -51,16 +62,17 @@ open DrawBook.xcodeproj
 1. 选择 `DrawBook` target → Signing & Capabilities → 选自己的 Team；
 2. 把 Bundle Identifier `com.local.papernest` 改成你自己的唯一标识（例如 `com.yourname.inkflow`）；
 3. 在 iPad 上信任开发者：设置 → 通用 → VPN 与设备管理；
-4. 运行。
+4. 运行。细节见 [`docs/INSTALL.md`](docs/INSTALL.md)。
 
-### B. 没有 Mac：GitHub Actions 云构建
+> 要求：iPadOS 17 及以上，仅 iPad（`TARGETED_DEVICE_FAMILY = 2`）；编译需要 Xcode 26+（项目用到了 iOS 26 的 PencilKit 能力，带 `#available` 判断）。
 
-仓库里的 `.github/workflows/ios-build.yml` 会在推送 / 手动触发时，在 GitHub 的 macOS 机器上编译并产出
-**未签名 IPA**（`InkFlow-unsigned.ipa`）。下载后用自己的 Apple ID 签名安装（Sideloadly / AltStore 等，免费账号签名 7 天有效）。
+### 没有 Xcode 时怎么自检代码
 
-详细步骤见 [`docs/INSTALL.md`](docs/INSTALL.md)。
-
-> 要求：iPadOS 17 及以上，仅 iPad（`TARGETED_DEVICE_FAMILY = 2`）；编译推荐 Xcode 26+（项目用到了 iOS 26 的 PencilKit 能力，带 `#available` 判断）。
+```bash
+python scripts/check_swift_syntax.py     # tree-sitter 真语法树解析（需 pip install tree_sitter tree_sitter_swift）
+python scripts/check_swift_balance.py    # 括号/引号平衡
+python scripts/add_inkflow_files.py      # 新文件登记进 pbxproj（幂等）
+```
 
 ---
 

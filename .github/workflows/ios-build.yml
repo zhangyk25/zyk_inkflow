@@ -4,34 +4,39 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: "Bundle ID baked into the IPA. Use something unique to you, e.g. com.yourname.inkflow"
+        required: false
+        default: "com.inkflow.notes"
+
+env:
+  BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.inkflow.notes' }}
 
 jobs:
   build:
-    # Needs Xcode 26 (the project uses the iOS 26 PencilKit SDK behind #available checks).
-    runs-on: macos-latest
-    timeout-minutes: 45
+    # macOS 26 runner ships Xcode 26. The project uses iOS 26 PencilKit APIs, so an
+    # older SDK (macOS 15 runner / Xcode 16) cannot compile it.
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show toolchain
+      - name: Show toolchain and require iOS SDK 26+
         run: |
+          set -e
+          echo "Developer dir: $(xcode-select -p)"
           xcodebuild -version
-          xcrun simctl list runtimes | head -20
+          SDK="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "Detected iOS SDK: $SDK"
+          echo "Bundle ID: $BUNDLE_ID"
+          SDK_MAJOR="${SDK%%.*}"
+          if [ "$SDK_MAJOR" -lt 26 ]; then
+            echo "::error::InkFlow needs the iOS 26 SDK (Xcode 26). This runner has SDK $SDK. Use a macos-26 runner."
+            exit 1
+          fi
 
-      - name: Build for iOS Simulator (unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project DrawBook.xcodeproj \
-            -scheme DrawBook \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build-sim \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      - name: Build for device (unsigned)
+      - name: Build for device (unsigned Release)
         run: |
           set -o pipefail
           xcodebuild \
@@ -39,16 +44,23 @@ jobs:
             -scheme DrawBook \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             build
 
       - name: Package unsigned IPA
         run: |
-          rm -rf Payload && mkdir -p Payload
+          set -e
+          rm -rf Payload InkFlow-unsigned.ipa
+          mkdir -p Payload
           cp -R build-device/Build/Products/Release-iphoneos/DrawBook.app Payload/
+          echo "Built bundle identifier:"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Payload/DrawBook.app/Info.plist
           zip -rq InkFlow-unsigned.ipa Payload
+          ls -lh InkFlow-unsigned.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
@@ -56,3 +68,4 @@ jobs:
           name: InkFlow-unsigned-ipa
           path: InkFlow-unsigned.ipa
           if-no-files-found: error
+          retention-days: 30

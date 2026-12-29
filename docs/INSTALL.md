@@ -2,6 +2,8 @@
 
 InkFlow 是原生 iPad 应用，需要签名后安装。下面两条路任选。
 
+> **没有 Mac？** 直接看更详细的一步一步版：[`INSTALL-NO-MAC.md`](INSTALL-NO-MAC.md)（GitHub 云构建 + Windows 上 Sideloadly 签名）。
+
 ---
 
 ## 方式 A：有一台 Mac + Xcode
