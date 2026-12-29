@@ -1,0 +1,33 @@
+workflows:
+  ios-unsigned:
+    name: InkFlow unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        BUNDLE_ID: com.zhangyk25.inkflow
+    scripts:
+      - name: Build unsigned IPA
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR"
+          xcodebuild -version
+          xcodebuild \
+            -project DrawBook.xcodeproj \
+            -scheme DrawBook \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            build
+          rm -rf Payload InkFlow-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/DrawBook.app Payload/
+          zip -rq InkFlow-unsigned.ipa Payload
+          ls -lh InkFlow-unsigned.ipa
+    artifacts:
+      - InkFlow-unsigned.ipa
