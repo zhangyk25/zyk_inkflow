@@ -86,28 +86,23 @@ final class ImportCenter: ObservableObject {
         return lastNotebook
     }
 
-    /// Handles a URL opened by another app (WeChat's "Open in…", AirDrop, Files).
-    func handleIncomingURL(_ url: URL, store: NotebookStore) async {
-        let origin: ImportOrigin = url.path.contains("/Inbox/") ? .shareSheet : .files
-        _ = await importFiles([url], origin: origin, store: store)
-    }
-
     /// Imports whatever image or file URL currently sits on the pasteboard.
-    func importFromPasteboard(store: NotebookStore) async {
+    @discardableResult
+    func importFromPasteboard(store: NotebookStore) async -> UUID? {
         if let image = UIPasteboard.general.image, let data = image.pngData() {
             if let pdfURL = try? Self.writeImageAsPDF(data: data, title: "粘贴的图片") {
                 let id = store.importPDF(from: pdfURL)
                 try? FileManager.default.removeItem(at: pdfURL)
                 append(ImportRecord(fileName: "粘贴的图片", origin: .pasteboard, notebookID: id?.uuidString,
                                     succeeded: id != nil, detail: id == nil ? store.errorMessage : nil))
-                return
+                return id
             }
         }
         if let urls = UIPasteboard.general.urls, !urls.isEmpty {
-            _ = await importFiles(urls, origin: .pasteboard, store: store)
-            return
+            return await importFiles(urls, origin: .pasteboard, store: store)
         }
         store.errorMessage = "剪贴板里没有可以导入的图片或文件。"
+        return nil
     }
 
     // MARK: - Routing
@@ -129,7 +124,7 @@ final class ImportCenter: ObservableObject {
                 store.errorMessage = "无法读取这张图片。"
                 return nil
             }
-            let title = url.deletingPathExtension().lastPathComponent
+            let title = Self.safeTitle(url.deletingPathExtension().lastPathComponent)
             guard let pdfURL = try? Self.writeImageAsPDF(data: data, title: title) else {
                 store.errorMessage = "无法识别这张图片的格式。"
                 return nil
@@ -161,7 +156,7 @@ final class ImportCenter: ObservableObject {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("InkFlow-Convert-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let title = url.deletingPathExtension().lastPathComponent
+        let title = Self.safeTitle(url.deletingPathExtension().lastPathComponent)
         let destination = folder.appendingPathComponent("\(title).pdf")
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: converted, to: destination)
@@ -201,6 +196,21 @@ final class ImportCenter: ObservableObject {
         if let data = try? JSONEncoder().encode(history) {
             UserDefaults.standard.set(data, forKey: historyKey)
         }
+        // One place records the habit event, so every import path (hub, file picker,
+        // share sheet, pasteboard) feeds the learning engine exactly once per success.
+        if record.succeeded {
+            HabitEngine.shared.record(.importCompleted, value: record.origin.rawValue)
+        }
+    }
+
+    /// A file-system safe, length-bounded title for generated PDFs.
+    static func safeTitle(_ raw: String) -> String {
+        let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .replacingOccurrences(of: "\0", with: "")
+        guard !cleaned.isEmpty else { return "导入的文档" }
+        return String(cleaned.prefix(80))
     }
 
     private func loadHistory() {

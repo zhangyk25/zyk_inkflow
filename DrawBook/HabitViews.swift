@@ -181,7 +181,9 @@ struct ImportHubView: View {
     var onOpenNotebook: (UUID) -> Void
 
     @State private var picking = false
-    @State private var showWechatSteps = true
+    @State private var showWechatSteps = false
+    /// Errors stay inside the sheet; an alert on the library behind a sheet would be hidden.
+    @State private var errorText: String?
 
     var body: some View {
         NavigationStack {
@@ -202,7 +204,16 @@ struct ImportHubView: View {
                     }
 
                     Button {
-                        Task { await center.importFromPasteboard(store: store) }
+                        Task {
+                            let id = await center.importFromPasteboard(store: store)
+                            if let id {
+                                dismiss()
+                                onOpenNotebook(id)
+                            } else if let message = store.errorMessage {
+                                errorText = message
+                                store.errorMessage = nil
+                            }
+                        }
                     } label: {
                         HubRow(symbol: "doc.on.clipboard", title: "粘贴剪贴板里的图片或文件",
                                subtitle: "截图、照片、复制的文件")
@@ -284,14 +295,25 @@ struct ImportHubView: View {
                         if let id {
                             dismiss()
                             onOpenNotebook(id)
+                        } else if let message = store.errorMessage {
+                            errorText = message
+                            store.errorMessage = nil
                         }
                     }
                 case .failure(let error):
-                    store.errorMessage = error.localizedDescription
+                    errorText = error.localizedDescription
                 }
             }
         }
         .interactiveDismissDisabled(center.isWorking)
+        .alert("导入失败", isPresented: Binding(
+            get: { errorText != nil },
+            set: { if !$0 { errorText = nil } }
+        )) {
+            Button("好", role: .cancel) { errorText = nil }
+        } message: {
+            Text(errorText ?? "")
+        }
     }
 
     private var wechatSteps: [String] {

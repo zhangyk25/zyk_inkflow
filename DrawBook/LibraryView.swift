@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @EnvironmentObject private var store: NotebookStore
@@ -142,6 +141,19 @@ struct LibraryView: View {
         }
         .sheet(isPresented: $showingHabitCenter) {
             HabitCenterView(engine: habit)
+        }
+        .fileImporter(isPresented: $importCenter.isFileImporterPresented,
+                      allowedContentTypes: ImportCenter.pickerContentTypes) { result in
+            switch result {
+            case .success(let url):
+                Task { @MainActor in
+                    if let id = await importCenter.importFiles([url], origin: .files, store: store) {
+                        selection = id
+                    }
+                }
+            case .failure(let error):
+                store.errorMessage = error.localizedDescription
+            }
         }
         .onOpenURL { url in
             Task { @MainActor in await importIncoming(url) }
@@ -308,11 +320,11 @@ struct LibraryView: View {
                                 .foregroundStyle(Theme.secondary).multilineTextAlignment(.center).frame(maxWidth: 390)
                             if query.isEmpty {
                                 if filter == .pdfs {
-                                    Button("Import PDF or backup", systemImage: "square.and.arrow.down") { showingImportHub = true }
+                                    Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
                                         .buttonStyle(.borderedProminent)
                                 } else {
                                     Button("Create your first notebook", systemImage: "plus") { creating = true }.buttonStyle(.borderedProminent)
-                                    Button("Import PDF or backup", systemImage: "square.and.arrow.down") { showingImportHub = true }
+                                    Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
                                 }
                             }
                         }
@@ -347,7 +359,7 @@ struct LibraryView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("习惯学习", systemImage: "sparkles") { showingHabitCenter = true }
-                Button("导入文档", systemImage: "square.and.arrow.down") { showingImportHub = true }
+                Button("导入文档", systemImage: "square.and.arrow.down") { startQuickImport() }
                 Button("About & pencil help", systemImage: "questionmark.circle") { showingHelp = true }
             }
         }
@@ -373,7 +385,16 @@ struct LibraryView: View {
         let origin: ImportOrigin = url.path.contains("/Inbox/") ? .shareSheet : .files
         if let id = await importCenter.importFiles([url], origin: origin, store: store) {
             selection = id
-            habit.record(.importCompleted, value: origin.rawValue)
+        }
+    }
+
+    /// The primary import button. If the user accepted the "quick import" habit
+    /// suggestion for the Files route, skip the hub and open the document picker.
+    private func startQuickImport() {
+        if UserDefaults.standard.string(forKey: "inkflow.quickImportOrigin") == ImportOrigin.files.rawValue {
+            importCenter.isFileImporterPresented = true
+        } else {
+            showingImportHub = true
         }
     }
 

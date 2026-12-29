@@ -138,6 +138,16 @@ final class HabitEngine: ObservableObject {
     }
 
     func record(_ event: HabitEvent) {
+        // With learning switched off nothing is collected at all.
+        guard isAdaptiveEnabled else { return }
+        // Dragging a colour or width slider fires many events a second; keeping at
+        // most one per 1.5 s is plenty for statistics. Tool switches are never dropped.
+        let throttled = event.kind == HabitEventKind.colorChanged.rawValue
+            || event.kind == HabitEventKind.widthChanged.rawValue
+        if throttled, let last = events.last, last.kind == event.kind,
+           event.date.timeIntervalSince(last.date) < 1.5 {
+            return
+        }
         events.append(event)
         if events.count > Self.maxEvents { events.removeFirst(events.count - Self.maxEvents) }
         eventCount = events.count
