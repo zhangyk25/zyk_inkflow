@@ -8,16 +8,16 @@ on:
       bundle_id:
         description: "Bundle ID baked into the IPA. Use something unique to you, e.g. com.yourname.inkflow"
         required: false
-        default: "com.inkflow.notes"
+        default: "com.zhangyk25.inkflow"
 
 env:
-  BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.inkflow.notes' }}
+  BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.zhangyk25.inkflow' }}
 
 jobs:
   build:
     # macOS 26 runner ships Xcode 26. The project uses iOS 26 PencilKit APIs, so an
     # older SDK (macOS 15 runner / Xcode 16) cannot compile it.
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
